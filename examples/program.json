@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "name": "Пример домашней программы",
+  "sessions": [
+    {
+      "id": "a",
+      "name": "A",
+      "exercises": [
+        {
+          "exerciseId": "goblet-squat",
+          "name": "Гоблет-присед",
+          "aliases": [
+            "Гоблет присед"
+          ],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "dumbbell-bench-press",
+          "name": "Жим гантелей лёжа",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "per-hand",
+          "restSeconds": 120,
+          "optional": false
+        }
+      ]
+    }
+  ]
+}

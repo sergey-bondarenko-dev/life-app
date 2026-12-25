@@ -1,0 +1,8 @@
+examples/phase-4-november.json
+node_modules
+.git
+.vercel
+playwright-report
+test-results
+*.local
+.env*

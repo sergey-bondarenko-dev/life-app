@@ -1,0 +1,106 @@
+/* WPDS tokens adopted from portfolio-dev/src/styles/design-system.scss. */
+:root {
+  color-scheme: light;
+
+  /* Color: surfaces */
+  --wpds-color-background-surface-neutral: #fcfcfc;
+  --wpds-color-background-surface-neutral-weak: #f6f7f7;
+  --wpds-color-background-surface-neutral-strong: #ffffff;
+  --wpds-color-background-surface-brand-weak: #f0f2ff;
+
+  /* Color: content */
+  --wpds-color-foreground-content-neutral: #1e1e1e;
+  --wpds-color-foreground-content-neutral-weak: #555555;
+  --wpds-color-foreground-content-brand: #3858e9;
+  --wpds-color-foreground-content-success: #008a20;
+
+  /* Color: interactive */
+  --wpds-color-background-interactive-brand-strong: #3858e9;
+  --wpds-color-background-interactive-brand-strong-active: #2145e6;
+  --wpds-color-background-interactive-brand-weak: #f0f2ff;
+  --wpds-color-foreground-interactive-brand: #3858e9;
+  --wpds-color-foreground-interactive-brand-active: #2145e6;
+  --wpds-color-foreground-on-brand: #ffffff;
+
+  /* Color: borders and focus */
+  --wpds-color-stroke-surface-neutral-weak: #dcdcde;
+  --wpds-color-stroke-surface-neutral-strong: #949494;
+  --wpds-color-stroke-focus: #3858e9;
+
+  /* Typography */
+  --wpds-typography-font-family-body: -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+  --wpds-typography-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, "Liberation Mono", monospace;
+  --wpds-typography-font-size-xs: 11px;
+  --wpds-typography-font-size-sm: 13px;
+  --wpds-typography-font-size-md: 16px;
+  --wpds-typography-font-size-lg: 20px;
+  --wpds-typography-font-size-xl: 28px;
+  --wpds-typography-line-height-body: 1.5;
+  --wpds-typography-line-height-heading: 1.06;
+  --wpds-typography-font-weight-regular: 400;
+  --wpds-typography-font-weight-medium: 500;
+  --wpds-typography-font-weight-semibold: 600;
+
+  /* Spacing: 4px base grid */
+  --wpds-dimension-gap-3xs: 4px;
+  --wpds-dimension-gap-2xs: 8px;
+  --wpds-dimension-gap-xs: 12px;
+  --wpds-dimension-gap-sm: 16px;
+  --wpds-dimension-gap-md: 20px;
+  --wpds-dimension-gap-lg: 24px;
+  --wpds-dimension-gap-xl: 32px;
+  --wpds-dimension-gap-2xl: 48px;
+  --wpds-dimension-gap-3xl: 72px;
+  --wpds-dimension-padding-xs: 8px;
+  --wpds-dimension-padding-sm: 12px;
+  --wpds-dimension-padding-md: 16px;
+  --wpds-dimension-padding-lg: 20px;
+  --wpds-dimension-padding-xl: 24px;
+  --wpds-dimension-padding-2xl: 32px;
+
+  /* Layout */
+  --wpds-dimension-surface-width-sm: 680px;
+  --wpds-dimension-surface-width-md: 900px;
+  --wpds-dimension-surface-width-lg: 1180px;
+
+  /* Borders, elevation and motion */
+  --wpds-border-radius-xs: 2px;
+  --wpds-border-radius-sm: 4px;
+  --wpds-border-radius-md: 8px;
+  --wpds-border-width-xs: 1px;
+  --wpds-border-width-focus: 2px;
+  --wpds-shadow-surface: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --wpds-motion-duration-fast: 180ms;
+  --wpds-motion-duration-moderate: 300ms;
+  --wpds-motion-duration-slow: 600ms;
+  --wpds-motion-easing-balanced: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --wpds-color-background-surface-neutral: #1e1e1e;
+  --wpds-color-background-surface-neutral-weak: #2f2f2f;
+  --wpds-color-background-surface-neutral-strong: #262626;
+  --wpds-color-background-surface-brand-weak: #252d56;
+  --wpds-color-foreground-content-neutral: #f0f0f0;
+  --wpds-color-foreground-content-neutral-weak: #a7aaad;
+  --wpds-color-foreground-content-brand: #7b90ff;
+  --wpds-color-foreground-content-success: #4ab866;
+  --wpds-color-background-interactive-brand-strong: #7b90ff;
+  --wpds-color-background-interactive-brand-strong-active: #9baaff;
+  --wpds-color-background-interactive-brand-weak: #252d56;
+  --wpds-color-foreground-interactive-brand: #7b90ff;
+  --wpds-color-foreground-interactive-brand-active: #9baaff;
+  --wpds-color-foreground-on-brand: #101323;
+  --wpds-color-stroke-surface-neutral-weak: #454545;
+  --wpds-color-stroke-surface-neutral-strong: #757575;
+  --wpds-color-stroke-focus: #7b90ff;
+  --wpds-shadow-surface: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+
+:root { --life-success-surface: #edf7ee; --life-error-surface: #fcf0f1; --life-error-content: #b32d38; }
+[data-theme="dark"] { --life-success-surface: #203728; --life-error-surface: #42242a; --life-error-content: #ffadb4; }

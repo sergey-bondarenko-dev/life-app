@@ -1,0 +1,46 @@
+@theme inline {
+  --color-brand: var(--wpds-color-foreground-content-brand);
+  --color-brand-soft: var(--wpds-color-background-surface-brand-weak);
+  --color-success: var(--wpds-color-foreground-content-success);
+  --color-success-soft: var(--life-success-surface);
+  --color-error-soft: var(--life-error-surface);
+  --color-error-content: var(--life-error-content);
+}
+:root, [data-theme="dark"] {
+  --background: var(--wpds-color-background-surface-neutral);
+  --foreground: var(--wpds-color-foreground-content-neutral);
+  --card: var(--wpds-color-background-surface-neutral-strong);
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --primary: var(--wpds-color-background-interactive-brand-strong);
+  --primary-foreground: var(--wpds-color-foreground-on-brand);
+  --secondary: var(--wpds-color-background-surface-neutral-weak);
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: var(--wpds-color-foreground-content-neutral-weak);
+  --accent: var(--wpds-color-background-surface-brand-weak);
+  --accent-foreground: var(--wpds-color-foreground-interactive-brand);
+  --destructive: var(--life-error-content);
+  --border: var(--wpds-color-stroke-surface-neutral-weak);
+  --input: var(--wpds-color-stroke-surface-neutral-strong);
+  --ring: var(--wpds-color-stroke-focus);
+  --radius: var(--wpds-border-radius-sm);
+  --font-sans: var(--wpds-typography-font-family-body);
+  --font-mono: var(--wpds-typography-font-family-mono);
+  --chart-1: var(--primary); --chart-2: var(--wpds-color-foreground-content-success);
+  --chart-3: var(--muted-foreground); --chart-4: #b26200; --chart-5: #704baf;
+  --sidebar: var(--card); --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary); --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--accent); --sidebar-accent-foreground: var(--accent-foreground);
+  --sidebar-border: var(--border); --sidebar-ring: var(--ring);
+}
+html, body { font-family: var(--wpds-typography-font-family-body); }
+:where(a, button, input, textarea, select):focus-visible {
+  outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+  outline-offset: 2px;
+}
+::selection { background: var(--primary); color: var(--primary-foreground); }
+@media (prefers-reduced-motion: reduce) {
+  :root { --wpds-motion-duration-fast: 1ms; --wpds-motion-duration-moderate: 1ms; --wpds-motion-duration-slow: 1ms; }
+}

@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "name": "Integration fixture",
+  "sessions": [
+    {
+      "id": "a",
+      "name": "A",
+      "exercises": [
+        {
+          "exerciseId": "fixture-0",
+          "name": "Упражнение 1",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-1",
+          "name": "Упражнение 2",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-2",
+          "name": "Упражнение 3",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-3",
+          "name": "Упражнение 4",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "b",
+      "name": "B",
+      "exercises": [
+        {
+          "exerciseId": "fixture-4",
+          "name": "Упражнение 5",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-5",
+          "name": "Упражнение 6",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-6",
+          "name": "Упражнение 7",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-7",
+          "name": "Упражнение 8",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "c-home",
+      "name": "C — пятница дома",
+      "exercises": [
+        {
+          "exerciseId": "fixture-8",
+          "name": "Упражнение 9",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-9",
+          "name": "Упражнение 10",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-10",
+          "name": "Упражнение 11",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-11",
+          "name": "Упражнение 12",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        }
+      ]
+    },
+    {
+      "id": "c-outdoor",
+      "name": "C — пятница на улице",
+      "exercises": [
+        {
+          "exerciseId": "fixture-12",
+          "name": "Упражнение 13",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-13",
+          "name": "Упражнение 14",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-14",
+          "name": "Упражнение 15",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        },
+        {
+          "exerciseId": "fixture-15",
+          "name": "Упражнение 16",
+          "aliases": [],
+          "sets": 2,
+          "minReps": 10,
+          "maxReps": 15,
+          "measurement": "reps",
+          "weightBasis": "total",
+          "restSeconds": 120,
+          "optional": false
+        }
+      ]
+    }
+  ]
+}
