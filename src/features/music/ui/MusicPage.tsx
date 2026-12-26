@@ -1,4 +1,4 @@
-import {useState,type FormEvent} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import {useLiveQuery} from "dexie-react-hooks";
 import {Button} from "@/components/ui/button";
 import {Headphones,LibraryBig,ListMusic,ChartNoAxesColumn,Settings,Plus,Download,Search,ChevronRight,ArrowLeft,Play,Music} from "lucide-react";
@@ -8,6 +8,10 @@ import {Player} from "./Player";
 import {TrackCover} from "./TrackCover";
 import {TrackRow} from "./TrackRow";
 import {MusicSources,type ScanAction} from "./MusicSources";
+import {getLibrary} from "../storage/catalog-service";
+import {indexLegacySources} from "../storage/media-library";
+import {CatalogSettings} from "./Catalogs";
+import {DuplicateSettings} from "./DuplicateSettings";
 import {useActiveTrackId} from "./usePlayer";
 import {listeningCsv,rankListening} from "../domain/stats";
 import type {Track,Playlist} from "../domain/types";
@@ -31,11 +35,14 @@ function SearchField({search,onSearch}:{search:string;onSearch:(value:string)=>v
 }
 export function MusicPage(){
  const hasActiveTrack=!!useActiveTrackId();
- const loadedTracks=useLiveQuery(()=>musicDb.tracks.orderBy("title").toArray(),[]);
+ const loadedTracks=useLiveQuery(()=>getLibrary(),[]);
  const loadedFolders=useLiveQuery(()=>musicDb.folders.toArray(),[]);
  const loadedPlaylists=useLiveQuery(()=>musicDb.playlists.orderBy("name").toArray(),[]);
  const listens=useLiveQuery(()=>musicDb.listens.orderBy("startedAt").toArray(),[],[]);
- const tracks=loadedTracks??[],folders=loadedFolders??[],playlists=loadedPlaylists??[];
+ const allTracks=loadedTracks??[];
+ const tracks=allTracks.filter(t=>t.sourceCount>0),folders=loadedFolders??[],playlists=loadedPlaylists??[];
+ useEffect(()=>{void indexLegacySources().catch(()=>undefined);},[]);
+ useEffect(()=>{if(loadedTracks)player.syncLibrary(loadedTracks);},[loadedTracks]);
  const ready=loadedTracks!==undefined&&loadedFolders!==undefined&&loadedPlaylists!==undefined;
  const hasSource=folders.length>0||tracks.length>0;
  const [tab,setTab]=useState<Tab>("collection");
@@ -54,7 +61,7 @@ export function MusicPage(){
  const filtered=selectedTracks.filter(t=>matchesTrack(t,search));
  const available=playlist?tracks.filter(t=>!playlist.trackIds.includes(t.id)&&matchesTrack(t,search)):[];
  const yearListens=listens.filter(s=>s.startedAt.startsWith(year));
- const rankings=rankListening(yearListens,tracks).slice(0,10);
+ const rankings=rankListening(yearListens,allTracks).slice(0,10);
  const minutes=Math.floor(yearListens.reduce((n,s)=>n+s.listenedMs,0)/60000);
  const title=tab==="settings"?"Настройки музыки":tab==="stats"?"Статистика":selected===ALL_TRACKS?"Вся музыка":playlist?.name??"Коллекция";
  function openList(id:string|null){setSelected(id);setSearch("");setAdding(false);setPicked([]);setCreating(false);window.scrollTo(0,0);}
@@ -107,8 +114,8 @@ export function MusicPage(){
     {selected===ALL_TRACKS&&!selectedTracks.length&&<Button variant="outline" className="min-h-11 w-full rounded-[4px]" onClick={()=>changeTab("settings")}>Открыть настройки источников</Button>}
    </>}
   </>:<Button variant="outline" onClick={()=>openList(null)}>Назад к коллекции</Button>)}
-  {tab==="settings"&&<MusicSources folders={folders} busy={busy} onScan={action=>void scan(action)}/>}
-  {tab==="stats"&&<><section className={card+" space-y-3"}><h2 className="text-lg font-semibold">История прослушиваний</h2><label className="block text-sm">Год<input type="number" min="2000" max="2100" className={field} value={year} onChange={e=>setYear(e.target.value)}/></label><div className="grid grid-cols-2 divide-x divide-border"><div><p className="text-2xl font-semibold">{minutes}</p><p className="text-xs text-muted-foreground">Минут</p></div><div className="pl-4"><p className="text-2xl font-semibold">{yearListens.filter(s=>s.listenedMs>0).length}</p><p className="text-xs text-muted-foreground">Прослушиваний</p></div></div><Button variant="outline" className="min-h-11 w-full rounded-[4px]" onClick={()=>downloadText("listening-"+year+".csv",listeningCsv(yearListens,tracks),"text/csv;charset=utf-8")}><Download size={18}/>Экспорт CSV</Button></section><section className={card}><h2 className="font-semibold">Топ треков по времени</h2>{rankings.length===0?<p className="mt-2 text-sm text-muted-foreground">Пока нет прослушиваний.</p>:rankings.map((r,i)=><div className="flex min-w-0 items-start justify-between gap-2 border-b border-border py-3 text-sm" key={r.id}><span className="min-w-0 flex-1 truncate" title={[r.title,r.artist].filter(Boolean).join(" · ")}>{i+1}. {r.title} <small className="text-muted-foreground">{r.artist}</small></span><span className="shrink-0 whitespace-nowrap tabular-nums">{Math.round(r.ms/1000)} с</span></div>)}</section></>}
+  {tab==="settings"&&<><MusicSources folders={folders} busy={busy} onScan={action=>void scan(action)}/><CatalogSettings/><DuplicateSettings tracks={allTracks}/></>}
+  {tab==="stats"&&<><section className={card+" space-y-3"}><h2 className="text-lg font-semibold">История прослушиваний</h2><label className="block text-sm">Год<input type="number" min="2000" max="2100" className={field} value={year} onChange={e=>setYear(e.target.value)}/></label><div className="grid grid-cols-2 divide-x divide-border"><div><p className="text-2xl font-semibold">{minutes}</p><p className="text-xs text-muted-foreground">Минут</p></div><div className="pl-4"><p className="text-2xl font-semibold">{yearListens.filter(s=>s.listenedMs>0).length}</p><p className="text-xs text-muted-foreground">Прослушиваний</p></div></div><Button variant="outline" className="min-h-11 w-full rounded-[4px]" onClick={()=>downloadText("listening-"+year+".csv",listeningCsv(yearListens,allTracks),"text/csv;charset=utf-8")}><Download size={18}/>Экспорт CSV</Button></section><section className={card}><h2 className="font-semibold">Топ треков по времени</h2>{rankings.length===0?<p className="mt-2 text-sm text-muted-foreground">Пока нет прослушиваний.</p>:rankings.map((r,i)=><div className="flex min-w-0 items-start justify-between gap-2 border-b border-border py-3 text-sm" key={r.id}><span className="min-w-0 flex-1 truncate" title={[r.title,r.artist].filter(Boolean).join(" · ")}>{i+1}. {r.title} <small className="text-muted-foreground">{r.artist}</small></span><span className="shrink-0 whitespace-nowrap tabular-nums">{Math.round(r.ms/1000)} с</span></div>)}</section></>}
   <div className="music-dock bg-card shadow-[var(--wpds-shadow-surface)]">
    <div className="mx-auto max-w-xl">
     <Player/>

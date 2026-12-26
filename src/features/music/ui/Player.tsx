@@ -1,9 +1,10 @@
 import {useLiveQuery} from "dexie-react-hooks";
-import {useCallback,useState,useRef} from "react";
+import {useCallback,useState,useRef,type CSSProperties} from "react";
 import {Drawer} from "@base-ui/react/drawer";
 import {Button} from "@/components/ui/button";
 import {Pause,Play,SkipBack,SkipForward,Shuffle,Repeat,Repeat1,ChevronDown,FileText} from "lucide-react";
-import {musicDb} from "../storage/music-db";
+import {getTrack} from "../storage/catalog-service";
+import {paletteById,type PaletteId} from "../domain/palettes";
 import {player,type PlayerState} from "../playback/AudioEngine";
 import {usePlayer} from "./usePlayer";
 import {Lyrics} from "./Lyrics";
@@ -12,6 +13,10 @@ import {TrackCover} from "./TrackCover";
 import type {Track} from "../domain/types";
 import "./player.css";
 
+function moodStyle(id:PaletteId|undefined,mini=false):CSSProperties|undefined{
+ const p=paletteById(id);if(!p)return undefined;
+ return {"--background":p.background,"--card":mini?p.background:p.surface,"--foreground":p.text,"--card-foreground":p.text,"--popover":p.surface,"--popover-foreground":p.text,"--muted":p.soft,"--muted-foreground":p.muted,"--primary":p.accent,"--primary-foreground":"#ffffff","--secondary":p.soft,"--secondary-foreground":p.text,"--accent":p.soft,"--accent-foreground":p.text,"--border":p.border,"--input":p.border,"--ring":p.accent,"--wpds-color-foreground-content-brand":p.accent,"--wpds-color-background-surface-brand-weak":p.soft} as CSSProperties;
+}
 function format(seconds:number){if(!Number.isFinite(seconds))return "0:00";return Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0");}
 function reducedMotion(){return window.matchMedia("(prefers-reduced-motion: reduce)").matches;}
 function PlayToggle({state,large=false}:{state:PlayerState;large?:boolean}){
@@ -44,7 +49,7 @@ function renderFullTrack(item:Track){
 }
 export function Player(){
  const state=usePlayer();const track=state.track;
- const saved=useLiveQuery(async()=>track?musicDb.tracks.get(track.id):undefined,[track?.id]);
+ const saved=useLiveQuery(async()=>track?getTrack(track.id):undefined,[track?.id]);
  const mini=useRef<HTMLElement>(null);
  const miniCarousel=useRef<CarouselNavigation>(null);
  const fullCarousel=useRef<CarouselNavigation>(null);
@@ -66,7 +71,7 @@ export function Player(){
  const percentage=state.duration>0?Math.min(100,state.position/state.duration*100):0;
  const carouselProps={queue:state.queue,index:state.index,rewind:state.repeat==="all"};
  return <Drawer.Root open={expanded} onOpenChange={setExpanded} swipeDirection="down">
-  <section ref={mini} aria-label="Плеер" className="overflow-hidden border-t border-border bg-card select-none" onKeyDown={e=>keyboard(e,miniCarousel.current)} onClick={e=>{if(!e.defaultPrevented&&e.target instanceof Element&&!e.target.closest("button,.swiper"))setExpanded(true);}}>
+  <section ref={mini} aria-label="Плеер" data-mood-palette={track.paletteId??"default"} style={moodStyle(track.paletteId,true)} className="music-mini-theme overflow-hidden border-t border-border bg-card select-none" onKeyDown={e=>keyboard(e,miniCarousel.current)} onClick={e=>{if(!e.defaultPrevented&&e.target instanceof Element&&!e.target.closest("button,.swiper"))setExpanded(true);}}>
    <div className="h-[2px] w-full bg-muted" role="progressbar" aria-label="Прогресс" aria-valuenow={Math.round(percentage)} aria-valuemin={0} aria-valuemax={100}><div className="h-full bg-primary" style={{width:percentage+"%"}}/></div>
    <div className="flex h-[64px] items-center gap-2 px-3">
     <TrackCarousel ref={miniCarousel} {...carouselProps} className="h-full flex-1">{renderMiniTrack}</TrackCarousel>
@@ -76,7 +81,7 @@ export function Player(){
   <Drawer.Portal>
    <Drawer.Backdrop className="music-player-backdrop"/>
    <Drawer.Viewport className="music-player-viewport">
-    <Drawer.Popup className="music-player-dialog bg-background text-foreground" finalFocus={()=>mini.current?.querySelector<HTMLButtonElement>(".swiper-slide-active button")??true}>
+    <Drawer.Popup data-mood-palette={track.paletteId??"default"} style={moodStyle(track.paletteId)} className="music-player-dialog bg-background text-foreground" finalFocus={()=>mini.current?.querySelector<HTMLButtonElement>(".swiper-slide-active button")??true}>
      <Drawer.Title className="sr-only">Полноэкранный плеер</Drawer.Title>
      <Drawer.Content className="mx-auto max-w-lg">
       <section aria-label="Сейчас играет" className="music-player-screen px-5 pt-[max(16px,env(safe-area-inset-top))] pb-[max(16px,env(safe-area-inset-bottom))] select-none" onKeyDown={e=>keyboard(e,fullCarousel.current)}>

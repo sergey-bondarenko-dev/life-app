@@ -68,6 +68,17 @@ export class AudioEngine{
   };
   for(const [name,handler] of Object.entries(actions))try{navigator.mediaSession.setActionHandler(name as MediaSessionAction,handler);}catch{/* not supported */}
  }
+ syncLibrary(tracks:Track[]){
+  const active=this.state.track;if(!active)return;
+  const byId=new Map(tracks.map(track=>[track.id,track]));
+  const relevant=(before:Track,after:Track)=>before.title!==after.title||before.artist!==after.artist||before.album!==after.album||before.coverId!==after.coverId||before.duration!==after.duration||before.paletteId!==after.paletteId||before.mood!==after.mood||before.sourceCount!==after.sourceCount||before.lyrics!==after.lyrics||before.tags.join("\u0000")!==after.tags.join("\u0000")||before.genres.join("\u0000")!==after.genres.join("\u0000");
+  const fresh=byId.get(active.id);
+  const updated=fresh&&relevant(active,fresh)?fresh:active;
+  const queue=this.state.queue.flatMap(item=>{const current=byId.get(item.id);return item.id===active.id?[updated]:current?.sourceCount?[relevant(item,current)?current:item]:[];});
+  if(updated===active&&queue.length===this.state.queue.length&&queue.every((item,i)=>item===this.state.queue[i]))return;
+  this.publish({track:updated,queue,index:queue.findIndex(t=>t.id===updated.id)});
+  if(active.title!==updated.title||active.artist!==updated.artist||active.album!==updated.album)this.mediaMetadata(updated);
+ }
  async playTrack(track:Track,queue:Track[],interactive=true){
   const list=this.state.shuffle?[track,...shuffled(queue.filter(t=>t.id!==track.id))]:queue;
   const index=list.findIndex(t=>t.id===track.id);
@@ -83,7 +94,7 @@ export class AudioEngine{
    const blob=await readTrack(track,interactive);if(generation!==this.generation)return;
    if(this.objectUrl)URL.revokeObjectURL(this.objectUrl);
    this.objectUrl=URL.createObjectURL(blob);a.src=this.objectUrl;a.playbackRate=this.state.rate;
-   this.mediaMetadata(track);await a.play();if(generation!==this.generation)return;this.publish({loading:false});
+   this.mediaMetadata(this.state.track??track);await a.play();if(generation!==this.generation)return;this.publish({loading:false});
   }catch(e){if(generation===this.generation)this.publish({loading:false,playing:false,error:e instanceof Error?e.message:String(e)});}
  }
  async resume(){

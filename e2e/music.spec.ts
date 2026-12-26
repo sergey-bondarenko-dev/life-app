@@ -1,7 +1,8 @@
 import {test,expect} from "@playwright/test";
+let testAudioId=0;
 function silenceWav(seconds=12){
  const rate=8000,count=rate*seconds,buffer=Buffer.alloc(44+count*2);
- buffer.write("RIFF",0);buffer.writeUInt32LE(buffer.length-8,4);buffer.write("WAVEfmt ",8);buffer.writeUInt32LE(16,16);buffer.writeUInt16LE(1,20);buffer.writeUInt16LE(1,22);buffer.writeUInt32LE(rate,24);buffer.writeUInt32LE(rate*2,28);buffer.writeUInt16LE(2,32);buffer.writeUInt16LE(16,34);buffer.write("data",36);buffer.writeUInt32LE(count*2,40);return buffer;
+ buffer.write("RIFF",0);buffer.writeUInt32LE(buffer.length-8,4);buffer.write("WAVEfmt ",8);buffer.writeUInt32LE(16,16);buffer.writeUInt16LE(1,20);buffer.writeUInt16LE(1,22);buffer.writeUInt32LE(rate,24);buffer.writeUInt32LE(rate*2,28);buffer.writeUInt16LE(2,32);buffer.writeUInt16LE(16,34);buffer.write("data",36);buffer.writeUInt32LE(count*2,40);buffer.writeInt16LE(++testAudioId,44);return buffer;
 }
 test("music import, metadata, playlists, playback, compact history, export and module navigation",async({page})=>{
  await page.goto("/");
@@ -19,13 +20,17 @@ test("music import, metadata, playlists, playback, compact history, export and m
  await expect(page.getByRole("button",{name:"Слушать Test A",exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Коллекция",exact:true}).click();
  await page.getByRole("button",{name:"Вся музыка",exact:true}).click();
- await page.getByRole("button",{name:"Теги Test A"}).click();
- await page.getByLabel("Теги через запятую").fill("тест, спокойствие");
- await page.getByLabel("Настроение").fill("спокойное");
- await page.getByRole("button",{name:"Сохранить",exact:true}).click();
- await page.getByRole("button",{name:"Теги Test A"}).click();
+ await page.getByRole("button",{name:"Метаданные Test A",exact:true}).click();
+ const editor=page.getByRole("dialog",{name:"Метаданные трека"});
+ await editor.getByRole("textbox",{name:"Поиск или новое значение: Теги"}).fill("тест");
+ await editor.getByRole("button",{name:"Создать тег",exact:true}).click();
+ await expect(editor.getByRole("button",{name:"Убрать тест"})).toBeVisible();
+ await editor.getByRole("combobox",{name:"Настроение",exact:true}).selectOption({label:"Спокойное"});
+ await editor.getByRole("button",{name:"Сохранить",exact:true}).click();
+ await page.getByRole("button",{name:"Метаданные Test A",exact:true}).click();
  await page.getByRole("combobox",{name:"Плейлист",exact:true}).selectOption({label:"Test list"});
- await page.getByRole("combobox",{name:"Плейлист",exact:true}).locator("..").getByRole("button").click();
+ await editor.getByRole("button",{name:"Добавить в плейлист",exact:true}).click();
+ await editor.getByRole("button",{name:"Закрыть редактор"}).click();
  await page.getByRole("button",{name:"Коллекция",exact:true}).click();
  await page.getByRole("button",{name:"Test list",exact:true}).click();
  await expect(page.getByRole("button",{name:"Слушать Test A",exact:true})).toHaveCount(1);
@@ -72,9 +77,26 @@ test("folder handle persists without copying audio and rescans without duplicate
  await page.getByRole("button",{name:"Коллекция",exact:true}).click();
  await page.getByRole("button",{name:"Вся музыка",exact:true}).click();
  await expect(page.getByRole("button",{name:"Слушать Folder test"})).toHaveCount(1);
+ const originalId=await page.evaluate(async()=>{const url="/src/features/music/storage/music-db.ts";const {musicDb}=await import(url);return (await musicDb.tracks.toArray())[0].id;});
+ await page.getByRole("button",{name:"Метаданные Folder test",exact:true}).click();
+ await page.getByLabel("Название трека",{exact:true}).fill("Renamed manually");
+ await page.getByRole("button",{name:"Сохранить",exact:true}).click();
+ await page.evaluate(async data=>{
+  const root=await navigator.storage.getDirectory();const dir=await root.getDirectoryHandle("Music Test");
+  const file=await dir.getFileHandle("New filename.wav",{create:true});const writer=await file.createWritable();await writer.write(Uint8Array.from(data));await writer.close();
+  await dir.removeEntry("Folder test.wav");
+ },bytes);
+ await page.getByRole("button",{name:"Настройки",exact:true}).click();
+ await page.getByRole("button",{name:"Обновить папку Music Test"}).click();
+ await expect(page.getByText("Обработано треков: 1")).toBeVisible();
+ await page.getByRole("button",{name:"Коллекция",exact:true}).click();
+ await page.getByRole("button",{name:"Вся музыка",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Слушать Renamed manually",exact:true})).toHaveCount(1);
+ const result=await page.evaluate(async()=>{const url="/src/features/music/storage/music-db.ts";const {musicDb}=await import(url);return {ids:(await musicDb.tracks.toArray()).map(t=>t.id),sources:await musicDb.sources.count()};});
+ expect(result).toEqual({ids:[originalId],sources:1});
  const copies=await page.evaluate(()=>new Promise<number>((resolve,reject)=>{const req=indexedDB.open("life-app-music");req.onerror=()=>reject(req.error);req.onsuccess=()=>{const db=req.result;const count=db.transaction("blobs").objectStore("blobs").count();count.onsuccess=()=>{resolve(count.result);db.close()};count.onerror=()=>reject(count.error);};}));
  expect(copies).toBe(0);
- await page.getByRole("button",{name:"Слушать Folder test"}).click();
+ await page.getByRole("button",{name:"Слушать Renamed manually",exact:true}).click();
  await expect(page.getByRole("button",{name:"Пауза",exact:true})).toBeVisible();
 });
 
@@ -256,7 +278,7 @@ test("cover size and vertical position do not change between tracks, dock has no
  await page.evaluate(async()=>{
   const url="/src/features/music/storage/music-db.ts";
   const {musicDb}=await import(url);
-  const tracks=await musicDb.tracks.orderBy("title").toArray();
+  const tracks=(await musicDb.tracks.toArray()).sort((a,b)=>a.embedded.title.localeCompare(b.embedded.title));
   for(let i=0;i<2;i++){
    const canvas=document.createElement("canvas");
    canvas.width=i?90:220;canvas.height=i?220:90;
@@ -264,7 +286,7 @@ test("cover size and vertical position do not change between tracks, dock has no
    const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("No test cover"))));
    const id="layout-cover-"+i;
    await musicDb.covers.put({id,blob});
-   await musicDb.tracks.update(tracks[i].id,{coverId:id,artist:i?"Very long artist ".repeat(8):"Artist",album:i?"Long album title":"",});
+   await musicDb.tracks.update(tracks[i].id,{embedded:{...tracks[i].embedded,coverId:id,artist:i?"Very long artist ".repeat(8):"Artist",album:i?"Long album title":""}});
   }
  });
  const rows=page.locator("article .music-cover-frame");
@@ -336,4 +358,62 @@ test("empty connected folder does not trigger first-run setup on reload",async({
  await expect(page.getByText("В подключённых папках пока нет музыки.")).toBeVisible();
  await page.getByRole("button",{name:"Открыть настройки источников"}).click();
  await expect(page.getByRole("button",{name:"Обновить папку Empty Music"})).toBeVisible();
+});
+
+
+
+
+test("exact copies share one track, metadata overrides and catalog colors survive reimport",async({page})=>{
+ await page.goto("/music");
+ const copy=silenceWav(30),different=silenceWav(30);
+ await page.locator('input[type=file]').setInputFiles([{name:"A.wav",mimeType:"audio/wav",buffer:copy},{name:"A renamed.wav",mimeType:"audio/wav",buffer:copy},{name:"B.wav",mimeType:"audio/wav",buffer:different}]);
+ await expect(page.getByText("Обработано треков: 3")).toBeVisible();
+ await page.getByRole("button",{name:"Вся музыка",exact:true}).click();
+ await expect(page.locator("article")).toHaveCount(2);
+ await expect(page.getByRole("button",{name:"Слушать A renamed",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Метаданные A",exact:true}).click();
+ const edit=page.getByRole("dialog",{name:"Метаданные трека"});
+ await expect(edit).toBeVisible();
+ await edit.getByLabel("Название трека",{exact:true}).fill("A edited");
+ await edit.getByLabel("Исполнитель",{exact:true}).fill("My artist");
+ await edit.getByLabel("Альбом",{exact:true}).fill("My album");
+ await edit.getByRole("textbox",{name:"Поиск или новое значение: Жанры"}).fill("Jazz");
+ await edit.getByRole("button",{name:"Создать жанр",exact:true}).click();
+ await expect(edit.getByRole("button",{name:"Убрать Jazz"})).toBeVisible();
+ await edit.getByRole("textbox",{name:"Поиск или новое значение: Теги"}).fill("Focus");
+ await edit.getByRole("button",{name:"Создать тег",exact:true}).click();
+ await expect(edit.getByRole("button",{name:"Убрать Focus"})).toBeVisible();
+ await edit.getByRole("combobox",{name:"Настроение",exact:true}).selectOption({label:"Радостное"});
+ await edit.getByRole("button",{name:"Сохранить",exact:true}).click();
+ await expect(edit).not.toBeVisible();
+ await page.getByRole("button",{name:"Слушать A edited",exact:true}).click();
+ const mini=page.getByRole("region",{name:"Плеер",exact:true});
+ await expect(mini).toHaveAttribute("data-mood-palette","green");
+ await expect(mini.getByText("My artist",{exact:true})).toBeVisible();
+ await mini.getByRole("button",{name:"Развернуть плеер"}).click();
+ const full=page.getByRole("dialog",{name:"Полноэкранный плеер"});
+ await expect(full).toHaveAttribute("data-mood-palette","green");
+ await full.getByRole("button",{name:"Следующий трек"}).click();
+ await expect.poll(()=>page.evaluate(()=>navigator.mediaSession.metadata?.title)).toBe("B");
+ await expect(full).toHaveAttribute("data-mood-palette","default");
+ await full.getByRole("button",{name:"Свернуть плеер"}).click();
+ await page.getByRole("button",{name:"Настройки",exact:true}).click();
+ await page.getByRole("button",{name:"Редактировать Focus",exact:true}).click();
+ await page.getByRole("textbox",{name:"Название тега",exact:true}).fill("Concentrate");
+ await page.getByRole("button",{name:"Сохранить",exact:true}).click();
+ await page.getByRole("button",{name:"Редактировать Радостное",exact:true}).click();
+ await page.getByRole("combobox",{name:"Цвет настроения",exact:true}).selectOption("violet");
+ await page.getByRole("button",{name:"Сохранить",exact:true}).click();
+ await page.locator('input[type=file]').setInputFiles({name:"Yet another name.wav",mimeType:"audio/wav",buffer:copy});
+ await expect(page.getByText("Обработано треков: 1")).toBeVisible();
+ await page.reload();
+ await page.getByRole("button",{name:"Вся музыка",exact:true}).click();
+ await expect(page.locator("article")).toHaveCount(2);
+ const edited=page.locator("article").filter({has:page.getByRole("button",{name:"Слушать A edited",exact:true})});
+ await expect(edited.getByText(/Concentrate/)).toBeVisible();
+ await expect(edited.getByText(/My artist/)).toBeVisible();
+ await edited.getByRole("button",{name:"Слушать A edited"}).click();
+ await expect(page.getByRole("region",{name:"Плеер",exact:true})).toHaveAttribute("data-mood-palette","violet");
+ const counts=await page.evaluate(async()=>{const url="/src/features/music/storage/music-db.ts";const {musicDb}=await import(url);return {tracks:await musicDb.tracks.count(),blobs:await musicDb.blobs.count(),sources:await musicDb.sources.count()};});
+ expect(counts).toEqual({tracks:2,blobs:2,sources:2});
 });
