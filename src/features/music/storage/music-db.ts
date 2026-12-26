@@ -2,6 +2,7 @@ import Dexie,{type EntityTable,type Transaction} from "dexie";
 import type {TrackRecord,TrackSource,LegacyTrack,MusicFolder,MusicBlob,Playlist,Listen,CatalogEntry,MoodEntry} from "../domain/types";
 import {catalogEntry,normalizeName} from "../domain/catalog";
 import {starterMoods} from "../domain/palettes";
+import type {SystemPlaylistPin} from "../domain/system-playlists";
 
 const initialMoods=()=>starterMoods.map(m=>({...m,normalizedName:normalizeName(m.name)}));
 async function migrateCatalogs(tx:Transaction){
@@ -39,11 +40,13 @@ export class MusicDatabase extends Dexie {
  blobs!:EntityTable<MusicBlob,"id">;
  covers!:EntityTable<MusicBlob,"id">;
  playlists!:EntityTable<Playlist,"id">;
+ systemPlaylistPins!:EntityTable<SystemPlaylistPin,"id">;
  listens!:EntityTable<Listen,"id">;
  constructor(name="life-app-music"){
   super(name);
   this.version(1).stores({tracks:"id,title,artist,album,addedAt",folders:"id",blobs:"id",covers:"id",playlists:"id,name",listens:"id,trackId,startedAt"});
   this.version(2).stores({tracks:"id,fingerprint,addedAt",sources:"id,trackId,folderId,fingerprint",tags:"id,&normalizedName,name",genres:"id,&normalizedName,name",moods:"id,&normalizedName,name",folders:"id",blobs:"id",covers:"id",playlists:"id,name",listens:"id,trackId,startedAt"}).upgrade(migrateCatalogs);
+  this.version(3).stores({systemPlaylistPins:"id,createdAt"});
   this.on("populate",tx=>tx.table<MoodEntry>("moods").bulkPut(initialMoods()));
  }
 }

@@ -3,6 +3,7 @@ import type {PaletteId} from "../domain/palettes";
 import {paletteById} from "../domain/palettes";
 import {buildOverrides,catalogEntry,normalizeName,resolveTrack} from "../domain/catalog";
 import {musicDb,type MusicDatabase} from "./music-db";
+import {systemPlaylistId} from "../domain/system-playlists";
 
 export async function getCatalogs(db=musicDb):Promise<Catalogs>{
  const [tags,genres,moods]=await Promise.all([db.tags.orderBy("name").toArray(),db.genres.orderBy("name").toArray(),db.moods.orderBy("name").toArray()]);
@@ -49,10 +50,11 @@ export async function renameCatalogEntry(kind:CatalogKind,id:string,name:string,
 }
 export async function deleteUnusedCatalogEntry(kind:CatalogKind,id:string,db=musicDb){
  const t=table(db,kind);
- await db.transaction("rw",t,db.tracks,async()=>{
+ await db.transaction("rw",t,db.tracks,db.systemPlaylistPins,async()=>{
   const used=await db.tracks.filter(row=>kind==="moods"?row.moodId===id:kind==="tags"?row.tagIds.includes(id):row.embeddedGenreIds.includes(id)||!!row.overrides.genreIds?.includes(id)).first();
   if(used)throw new Error("Эта запись используется треками. Сначала сними назначение.");
   await t.delete(id);
+  if(kind!=="tags")await db.systemPlaylistPins.delete(systemPlaylistId(kind==="moods"?"mood":"genre",id));
  });
 }
 export interface MetadataInput {title:string;artist:string;album:string;genreIds:string[];tagIds:string[];moodId:string|null}

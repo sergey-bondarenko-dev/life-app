@@ -8,7 +8,10 @@ import {Player} from "./Player";
 import {TrackCover} from "./TrackCover";
 import {TrackRow} from "./TrackRow";
 import {MusicSources,type ScanAction} from "./MusicSources";
-import {getLibrary} from "../storage/catalog-service";
+import {getLibrary,getCatalogs} from "../storage/catalog-service";
+import {buildSystemPlaylists,pinnedPlaylists,trackCountLabel,type SystemPlaylist} from "../domain/system-playlists";
+import {setPlaylistPinned} from "../storage/system-playlist-service";
+import {PinnedSystemPlaylists,SystemPlaylistBrowser,SystemPinButton} from "./SystemPlaylists";
 import {indexLegacySources} from "../storage/media-library";
 import {CatalogSettings} from "./Catalogs";
 import {DuplicateSettings} from "./DuplicateSettings";
@@ -26,7 +29,7 @@ function matchesTrack(track:Track,search:string){return [track.title,track.artis
 function PlaylistTile({name,count,coverId,all=false,onOpen}:{name:string;count:number;coverId?:string;all?:boolean;onOpen:()=>void}){
  return <button aria-label={name} onClick={onOpen} className="flex min-h-[76px] w-full min-w-0 items-center gap-3 border-b border-border px-3 py-3 text-left last:border-b-0 hover:bg-muted">
   {all?<span className="flex size-12 shrink-0 items-center justify-center rounded-[4px] bg-primary text-primary-foreground"><Music size={25}/></span>:coverId?<TrackCover id={coverId}/>:<span className="flex size-12 shrink-0 items-center justify-center rounded-[4px] border border-border bg-brand-soft text-brand"><ListMusic size={23}/></span>}
-  <span className="min-w-0 flex-1"><span className="block truncate font-semibold" title={name}>{name}</span><span className="block text-sm text-muted-foreground">{count} треков</span></span>
+  <span className="min-w-0 flex-1"><span className="block truncate font-semibold" title={name}>{name}</span><span className="block text-sm text-muted-foreground">{trackCountLabel(count)}</span></span>
   <ChevronRight className="shrink-0 text-muted-foreground" size={20}/>
  </button>;
 }
@@ -38,15 +41,19 @@ export function MusicPage(){
  const loadedTracks=useLiveQuery(()=>getLibrary(),[]);
  const loadedFolders=useLiveQuery(()=>musicDb.folders.toArray(),[]);
  const loadedPlaylists=useLiveQuery(()=>musicDb.playlists.orderBy("name").toArray(),[]);
+ const loadedCatalogs=useLiveQuery(()=>getCatalogs(),[]);
+ const loadedPins=useLiveQuery(()=>musicDb.systemPlaylistPins.toArray(),[]);
  const listens=useLiveQuery(()=>musicDb.listens.orderBy("startedAt").toArray(),[],[]);
  const allTracks=loadedTracks??[];
  const tracks=allTracks.filter(t=>t.sourceCount>0),folders=loadedFolders??[],playlists=loadedPlaylists??[];
  useEffect(()=>{void indexLegacySources().catch(()=>undefined);},[]);
  useEffect(()=>{if(loadedTracks)player.syncLibrary(loadedTracks);},[loadedTracks]);
- const ready=loadedTracks!==undefined&&loadedFolders!==undefined&&loadedPlaylists!==undefined;
+ const ready=loadedTracks!==undefined&&loadedFolders!==undefined&&loadedPlaylists!==undefined&&loadedCatalogs!==undefined&&loadedPins!==undefined;
  const hasSource=folders.length>0||tracks.length>0;
  const [tab,setTab]=useState<Tab>("collection");
  const [selected,setSelected]=useState<string|null>(null);
+ const [browseSystem,setBrowseSystem]=useState(false);
+ const [systemSearch,setSystemSearch]=useState("");
  const [search,setSearch]=useState("");
  const [creating,setCreating]=useState(false);
  const [name,setName]=useState("");
@@ -56,16 +63,22 @@ export function MusicPage(){
  const [busy,setBusy]=useState(false);const [progress,setProgress]=useState(0);const [message,setMessage]=useState("");const [error,setError]=useState("");
  const trackById=new Map(tracks.map(track=>[track.id,track]));
  const listTracks=(playlist:Playlist)=>playlist.trackIds.flatMap(id=>{const item=trackById.get(id);return item?[item]:[];});
+ const systemLists=buildSystemPlaylists(tracks,loadedCatalogs??{moods:[],genres:[],tags:[]});
+ const pins=loadedPins??[];const pinned=pinnedPlaylists(systemLists,pins);const pinnedIds=new Set(pins.map(pin=>pin.id));
+ const selectedSystem=systemLists.find(item=>item.id===selected);
  const playlist=playlists.find(p=>p.id===selected);
- const selectedTracks=selected===ALL_TRACKS?tracks:playlist?listTracks(playlist):[];
+ const selectedTracks=selected===ALL_TRACKS?tracks:playlist?listTracks(playlist):selectedSystem?.tracks??[];
  const filtered=selectedTracks.filter(t=>matchesTrack(t,search));
  const available=playlist?tracks.filter(t=>!playlist.trackIds.includes(t.id)&&matchesTrack(t,search)):[];
  const yearListens=listens.filter(s=>s.startedAt.startsWith(year));
  const rankings=rankListening(yearListens,allTracks).slice(0,10);
  const minutes=Math.floor(yearListens.reduce((n,s)=>n+s.listenedMs,0)/60000);
- const title=tab==="settings"?"Настройки музыки":tab==="stats"?"Статистика":selected===ALL_TRACKS?"Вся музыка":playlist?.name??"Коллекция";
+ const title=tab==="settings"?"Настройки музыки":tab==="stats"?"Статистика":selected===ALL_TRACKS?"Вся музыка":playlist?.name??selectedSystem?.name??(browseSystem?"Системные плейлисты":"Коллекция");
  function openList(id:string|null){setSelected(id);setSearch("");setAdding(false);setPicked([]);setCreating(false);window.scrollTo(0,0);}
- function changeTab(next:Tab){setTab(next);setMessage("");setError("");openList(null);}
+ function changeTab(next:Tab){setTab(next);setMessage("");setError("");setBrowseSystem(false);setSystemSearch("");openList(null);}
+ function goBack(){if(selected!==null){openList(null);return;}setBrowseSystem(false);setSystemSearch("");window.scrollTo(0,0);}
+ function openSystemBrowser(){openList(null);setBrowseSystem(true);}
+ async function togglePin(item:SystemPlaylist,next:boolean){try{setError("");await setPlaylistPinned(item,next);}catch(e){setError(String(e));}}
  async function scan(action:ScanAction){
   setBusy(true);setError("");setMessage("");setProgress(0);
   try{const count=await action(setProgress);setMessage("Обработано треков: "+count);}
@@ -85,13 +98,13 @@ export function MusicPage(){
  }
  return <main className={"mx-auto max-w-xl space-y-4 px-4 pt-5 "+(hasActiveTrack?"pb-[calc(140px+env(safe-area-inset-bottom))]":"pb-[calc(64px+env(safe-area-inset-bottom))]")}>
   <header className="flex min-w-0 items-center gap-3">
-   {tab==="collection"&&selected?<Button variant="ghost" aria-label="Назад к коллекции" className="size-11 shrink-0 rounded-[4px]" onClick={()=>openList(null)}><ArrowLeft className="size-6"/></Button>:<span className="flex size-11 shrink-0 items-center justify-center rounded-[4px] bg-primary text-primary-foreground"><Headphones size={25}/></span>}
+   {tab==="collection"&&(selected!==null||browseSystem)?<Button variant="ghost" aria-label={selected!==null&&browseSystem?"Назад к системным плейлистам":"Назад к коллекции"} className="size-11 shrink-0 rounded-[4px]" onClick={goBack}><ArrowLeft className="size-6"/></Button>:<span className="flex size-11 shrink-0 items-center justify-center rounded-[4px] bg-primary text-primary-foreground"><Headphones size={25}/></span>}
    <div className="min-w-0 flex-1"><p className="text-[11px] uppercase tracking-widest text-muted-foreground">Life · Music</p><h1 className="truncate text-2xl font-semibold" title={title}>{title}</h1></div>
   </header>
   {error&&<p role="alert" className="rounded-[4px] border border-destructive bg-error-soft p-3 text-sm text-error-content">{error}</p>}
   {busy&&<p role="status" className="text-sm text-muted-foreground">Чтение файлов: {progress}</p>}
   {message&&<p role="status" className="text-sm text-success">{message}</p>}
-  {tab==="collection"&&(!ready?<p role="status" className="py-4 text-sm text-muted-foreground">Загрузка коллекции…</p>:!hasSource?<MusicSources folders={folders} busy={busy} initial onScan={action=>void scan(action)}/>:selected===null?<>
+  {tab==="collection"&&(!ready?<p role="status" className="py-4 text-sm text-muted-foreground">Загрузка коллекции…</p>:!hasSource?<MusicSources folders={folders} busy={busy} initial onScan={action=>void scan(action)}/>:selected===null&&browseSystem?<SystemPlaylistBrowser playlists={systemLists} pinnedIds={pinnedIds} search={systemSearch} onSearch={setSystemSearch} onOpen={item=>openList(item.id)} onToggle={(item,next)=>void togglePin(item,next)}/>:selected===null?<>
    <section aria-label="Плейлисты" className="overflow-hidden rounded-[4px] border border-border bg-card">
     <PlaylistTile name="Вся музыка" count={tracks.length} all onOpen={()=>openList(ALL_TRACKS)}/>
     {playlists.map(p=><PlaylistTile key={p.id} name={p.name} count={listTracks(p).length} coverId={listTracks(p).find(t=>t.coverId)?.coverId} onOpen={()=>openList(p.id)}/>)}
@@ -100,17 +113,18 @@ export function MusicPage(){
     <h2 className="font-semibold">Новый плейлист</h2><input className={field} aria-label="Название плейлиста" placeholder="Название" required autoFocus value={name} onChange={e=>setName(e.target.value)}/>
     <div className="flex gap-2"><Button className="min-h-11 flex-1 rounded-[4px]" type="submit">Создать</Button><Button variant="outline" className="min-h-11 rounded-[4px]" type="button" onClick={()=>{setCreating(false);setName("");}}>Отмена</Button></div>
    </form>:<Button variant="outline" className="min-h-12 w-full rounded-[4px]" onClick={()=>setCreating(true)}><Plus className="size-5"/>Создать плейлист</Button>}
-  </>:selected===ALL_TRACKS||playlist?<>
+   <PinnedSystemPlaylists playlists={pinned} onOpen={item=>openList(item.id)} onBrowse={openSystemBrowser} onToggle={(item,next)=>void togglePin(item,next)}/>
+  </>:selected===ALL_TRACKS||playlist||selectedSystem?<>
    {adding&&playlist?<section className="space-y-3" aria-label="Добавление треков">
     <div className="flex items-center justify-between gap-2"><h2 className="font-semibold">Выбери треки</h2><Button variant="ghost" className="min-h-11" onClick={()=>{setAdding(false);setPicked([]);setSearch("");}}>Отмена</Button></div>
     <SearchField search={search} onSearch={setSearch}/>
     <section className={card}>{available.length?available.map(t=><label key={t.id} className="flex min-h-16 items-center gap-3 border-b border-border py-2 last:border-b-0"><input type="checkbox" className="size-5 shrink-0 accent-primary" checked={picked.includes(t.id)} onChange={e=>setPicked(old=>e.target.checked?[...old,t.id]:old.filter(id=>id!==t.id))}/><TrackCover id={t.coverId}/><span className="min-w-0 flex-1"><span className="block truncate font-medium">{t.title}</span><span className="block truncate text-xs text-muted-foreground">{t.artist||"Без метаданных"}</span></span></label>):<p className="text-sm text-muted-foreground">Нет треков для добавления.</p>}</section>
     <Button className="min-h-11 w-full rounded-[4px]" disabled={!picked.length} onClick={()=>void addPicked()}>Добавить ({picked.length})</Button>
    </section>:<>
-    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{selectedTracks.length} треков</p>{playlist&&<Button variant="outline" className="min-h-11 rounded-[4px]" onClick={()=>{setAdding(true);setPicked([]);setSearch("");}}><Plus size={18}/>Добавить треки</Button>}</div>
+    <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><p className="text-sm text-muted-foreground">{selectedSystem?(selectedSystem.kind==="mood"?"Настроение · ":"Жанр · "):""}{trackCountLabel(selectedTracks.length)}</p>{selectedSystem&&<SystemPinButton playlist={selectedSystem} pinned={pinnedIds.has(selectedSystem.id)} showLabel onToggle={(item,next)=>void togglePin(item,next)}/>}{playlist&&<Button variant="outline" className="min-h-11 rounded-[4px]" onClick={()=>{setAdding(true);setPicked([]);setSearch("");}}><Plus size={18}/>Добавить треки</Button>}</div>
     {!!selectedTracks.length&&<Button className="min-h-11 w-full rounded-[4px]" onClick={()=>void player.playTrack(selectedTracks[0],selectedTracks)}><Play className="size-5"/>Воспроизвести плейлист</Button>}
     {!!selectedTracks.length&&<SearchField search={search} onSearch={setSearch}/>}
-    <section className={card}>{filtered.length===0?<p className="text-sm text-muted-foreground">{search?"Ничего не найдено":playlist?"В этом плейлисте пока нет треков.":"В подключённых папках пока нет музыки."}</p>:filtered.map(t=><TrackRow key={t.id} track={t} queue={filtered} playlists={playlists} onRemove={playlist?()=>void updatePlaylist(playlist.id,ids=>ids.filter(id=>id!==t.id)):undefined}/>)}</section>
+    <section className={card}>{filtered.length===0?<p className="text-sm text-muted-foreground">{search?"Ничего не найдено":playlist?"В этом плейлисте пока нет треков.":selectedSystem?"Пока нет треков с этим "+(selectedSystem.kind==="mood"?"настроением.":"жанром."):"В подключённых папках пока нет музыки."}</p>:filtered.map(t=><TrackRow key={t.id} track={t} queue={filtered} playlists={playlists} onRemove={playlist?()=>void updatePlaylist(playlist.id,ids=>ids.filter(id=>id!==t.id)):undefined}/>)}</section>
     {selected===ALL_TRACKS&&!selectedTracks.length&&<Button variant="outline" className="min-h-11 w-full rounded-[4px]" onClick={()=>changeTab("settings")}>Открыть настройки источников</Button>}
    </>}
   </>:<Button variant="outline" onClick={()=>openList(null)}>Назад к коллекции</Button>)}

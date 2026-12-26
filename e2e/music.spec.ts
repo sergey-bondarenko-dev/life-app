@@ -417,3 +417,65 @@ test("exact copies share one track, metadata overrides and catalog colors surviv
  const counts=await page.evaluate(async()=>{const url="/src/features/music/storage/music-db.ts";const {musicDb}=await import(url);return {tracks:await musicDb.tracks.count(),blobs:await musicDb.blobs.count(),sources:await musicDb.sources.count()};});
  expect(counts).toEqual({tracks:2,blobs:2,sources:2});
 });
+
+
+
+test("system mood and genre playlists are dynamic, separate and pinnable",async({page})=>{
+ await page.goto("/music");
+ await page.locator('input[type=file]').setInputFiles(["A","B"].map(name=>({name:name+".wav",mimeType:"audio/wav",buffer:silenceWav(30)})));
+ await expect(page.getByText("Обработано треков: 2")).toBeVisible();
+ const pinned=page.getByRole("region",{name:"Закреплённые системные плейлисты"});
+ await expect(pinned.getByRole("button",{name:"Радостное",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Вся музыка",exact:true}).click();
+ async function assign(name:string,mood:string,genre?:string){
+  await page.getByRole("button",{name:"Метаданные "+name,exact:true}).click();
+  const editor=page.getByRole("dialog",{name:"Метаданные трека"});
+  await editor.getByRole("combobox",{name:"Настроение",exact:true}).selectOption({label:mood});
+  if(genre){
+   await editor.getByRole("textbox",{name:"Поиск или новое значение: Жанры"}).fill(genre);
+   await editor.getByRole("button",{name:"Создать жанр",exact:true}).click();
+   await expect(editor.getByRole("button",{name:"Убрать "+genre})).toBeVisible();
+  }
+  await editor.getByRole("button",{name:"Сохранить",exact:true}).click();
+  await expect(editor).not.toBeVisible();
+ }
+ await assign("A","Радостное","Jazz");await assign("B","Грустное","Rock");
+ await page.getByRole("button",{name:"Назад к коллекции",exact:true}).click();
+ await page.getByRole("button",{name:"Все системные плейлисты",exact:true}).click();
+ const moods=page.getByRole("region",{name:"По настроению"}),genres=page.getByRole("region",{name:"По жанру"});
+ await expect(moods.getByRole("button",{name:"Грустное",exact:true})).toBeVisible();
+ await moods.getByRole("button",{name:"Закрепить Радостное",exact:true}).click();
+ await genres.getByRole("button",{name:"Закрепить Jazz",exact:true}).click();
+ await page.getByRole("textbox",{name:"Поиск системных плейлистов"}).fill("Jazz");
+ await expect(genres.getByRole("button",{name:"Jazz",exact:true})).toBeVisible();
+ await expect(genres.getByRole("button",{name:"Rock",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Назад к коллекции",exact:true}).click();
+ await expect(pinned.getByRole("button",{name:"Радостное",exact:true})).toBeVisible();
+ await expect(pinned.getByRole("button",{name:"Jazz",exact:true})).toBeVisible();
+ await expect(pinned.getByRole("button",{name:"Грустное",exact:true})).toHaveCount(0);
+ await expect(pinned.getByRole("button",{name:"Rock",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("region",{name:"Плейлисты",exact:true}).getByRole("button")).toHaveCount(1);
+ await page.reload();
+ await expect(pinned.getByRole("button",{name:"Радостное",exact:true})).toBeVisible();
+ await pinned.getByRole("button",{name:"Радостное",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Слушать A",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Слушать B",exact:true})).toHaveCount(0);
+ await expect(page.getByRole("button",{name:"Добавить треки",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Назад к коллекции",exact:true}).click();
+ await page.getByRole("button",{name:"Вся музыка",exact:true}).click();
+ await assign("B","Радостное");
+ await page.getByRole("button",{name:"Назад к коллекции",exact:true}).click();
+ await pinned.getByRole("button",{name:"Радостное",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Слушать A",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Слушать B",exact:true})).toBeVisible();
+ await page.getByRole("button",{name:"Открепить Радостное",exact:true}).click();
+ await page.getByRole("button",{name:"Назад к коллекции",exact:true}).click();
+ await expect(pinned.getByRole("button",{name:"Радостное",exact:true})).toHaveCount(0);
+ await pinned.getByRole("button",{name:"Jazz",exact:true}).click();
+ await expect(page.getByRole("button",{name:"Слушать A",exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Слушать B",exact:true})).toHaveCount(0);
+ await page.getByRole("button",{name:"Назад к коллекции",exact:true}).click();
+ await page.getByRole("button",{name:"Все системные плейлисты",exact:true}).click();
+ await expect(moods.getByRole("button",{name:"Радостное",exact:true})).toBeVisible();
+ await expect(moods.getByRole("button",{name:"Закрепить Радостное",exact:true})).toBeVisible();
+});
