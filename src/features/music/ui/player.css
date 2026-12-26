@@ -1,0 +1,40 @@
+.music-dock { position: fixed; inset-inline: 0; bottom: 0; z-index: 30; padding-bottom: env(safe-area-inset-bottom); }
+.music-player-viewport { position: fixed; inset: 0; z-index: 51; display: grid; align-items: end; }
+.music-player-backdrop { position: fixed; inset: 0; z-index: 50; background: rgb(0 0 0 / 25%); opacity: calc(1 - var(--drawer-swipe-progress, 0)); transition: opacity 300ms ease; }
+.music-player-backdrop[data-starting-style], .music-player-backdrop[data-ending-style] { opacity: 0; }
+.music-player-dialog {
+ width: 100%; height: 100dvh; max-height: 100dvh; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+ transform: translateY(var(--drawer-swipe-movement-y, 0px));
+ transition: transform 300ms cubic-bezier(.22,.8,.25,1);
+}
+.music-player-dialog[data-starting-style], .music-player-dialog[data-ending-style] { transform: translateY(100%); }
+.music-player-dialog[data-ending-style], .music-player-backdrop[data-ending-style] { transition-duration: calc(300ms * var(--drawer-swipe-strength,1)); }
+.music-player-dialog[data-swiping] { transition-duration: 0ms; }
+.music-player-screen {
+ display: grid;
+ height: 100dvh;
+ min-height: 580px;
+ grid-template-rows: 44px minmax(0,1fr) 44px 68px 48px;
+ gap: 16px;
+ overflow-x: clip;
+}
+.music-full-track-carousel, .music-full-track-carousel .swiper-wrapper, .music-full-track-carousel .swiper-slide { height: 100%; min-height: 0; }
+.music-full-track {
+ display: grid;
+ grid-template-rows: minmax(0,1fr) 68px;
+ gap: 12px;
+ height: 100%;
+ min-height: 0;
+ min-width: 0;
+}
+.music-cover-slot { min-height: 0; min-width: 0; display: grid; place-items: center; container-type: size; }
+.music-full-cover { width: min(100cqw,100cqh,360px,78vw); aspect-ratio: 1; flex-shrink: 0; }
+.music-track-carousel .swiper-slide { min-width: 0; }
+.music-track-carousel .swiper-wrapper { align-items: stretch; }
+.music-full-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; }
+@media (max-height: 650px) {
+ .music-player-screen { gap: 10px; grid-template-rows: 44px minmax(0,1fr) 42px 64px 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .music-player-dialog, .music-player-backdrop { transition-duration: 0ms !important; }
+}

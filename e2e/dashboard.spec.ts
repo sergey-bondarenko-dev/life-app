@@ -9,7 +9,7 @@ test("dashboard is the home and opens actual modules",async({page})=>{
  await page.getByRole("link",{name:"Главная",exact:true}).click();
  await page.getByRole("link",{name:"Открыть музыку",exact:true}).click();
  await expect(page).toHaveURL(/\/music$/);
- await expect(page.getByRole("heading",{name:"Музыка",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Коллекция",exact:true})).toBeVisible();
  await page.reload();
- await expect(page.getByRole("heading",{name:"Музыка",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Коллекция",exact:true})).toBeVisible();
 });

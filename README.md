@@ -16,10 +16,10 @@ If Vite is already running on port 5173, reuse it for E2E: `$env:LIFE_APP_E2E_UR
 
 ## Modules
 - Training: versioned JSON program import with exercise catalog, stable exercise identity, workout drafts, per-set reps/weight/RPE, rest, history and Markdown/CSV export.
-- Music: choose a local directory, scan audio metadata, playback, playlists, user tags and mood, lyrics in plain text or LRC, and listening CSV. File input creates explicitly local copies when folder access is unsupported.
+- Music: choose a local directory, a collection of playlists including all music, scan audio metadata, swipeable mini/fullscreen player, user tags and mood, lyrics in plain text or LRC, and listening CSV. File input creates explicitly local copies when folder access is unsupported.
 - No server-side personal data, no telemetry, no sync. Browser storage is tied to origin and device. Export backups. Training backup restore and advanced graphs are not implemented yet.
 
-Training JSON format: docs/program-format.md. Shared architecture and styling: docs/architecture.md and docs/design-system.md. Music: docs/music.md. Generic examples in examples/. The personal November file is local and ignored by Git/Vercel.
+Training JSON format: docs/program-format.md. Shared architecture and styling: docs/architecture.md and docs/design-system.md. Music: docs/music.md. Generic examples in examples/. Personal workout programs, history, audio files, exports and credentials are excluded from Git.
 
 ## Deployment
 Production: https://life-app-alpha-six.vercel.app

@@ -107,6 +107,10 @@ export class AudioEngine{
   if(index>=this.state.queue.length){if(this.state.repeat==="all")index=0;else return;}
   const track=this.state.queue[index];if(track){this.publish({index});await this.load(track,manual);}
  }
+ async playQueueIndex(index:number){
+  if(!Number.isInteger(index)||index===this.state.index)return;
+  const track=this.state.queue[index];if(track){this.publish({index});await this.load(track,true);}
+ }
  async next(){await this.advance(true);}
  async previous(){
   if(this.state.position>3){this.seek(0);return;}

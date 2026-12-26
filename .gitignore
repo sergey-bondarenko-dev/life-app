@@ -28,6 +28,19 @@ test-results/
 
 .vercel/
 examples/phase-4-november.json
+
+# Private local content and exports
 .env*
-.vercel
-.env*
+private/
+exports/
+*.csv
+*.mp3
+*.wav
+*.flac
+*.m4a
+*.m4b
+*.aac
+*.ogg
+*.opus
+*.mp4
+*.backup.json
